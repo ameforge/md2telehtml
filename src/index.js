@@ -42,6 +42,38 @@ const alignTable = (rows) => {
   );
 };
 
+// Telegram on a phone wraps a <pre> line past about 40 characters.
+const PHONE_WIDTH = 36;
+
+const splitRow = (row) =>
+  row
+    .trim()
+    .replace(/^\||\|$/g, "")
+    .split("|")
+    .map((cell) => cell.trim());
+
+// A table too wide for a phone becomes one card per row: the first cell in
+// bold, then a "Header: value" line for each filled cell.
+const tableBlocks = (rows) => {
+  const aligned = alignTable(rows);
+  if (
+    [...aligned[0]].length <= PHONE_WIDTH ||
+    !TABLE_RULE.test(rows[1] ?? "")
+  ) {
+    return [{kind: "code", lang: "", lines: aligned}];
+  }
+  const [head, , ...body] = rows.map(splitRow);
+  return body.map(([first, ...rest]) => ({
+    kind: "text",
+    lines: [
+      ...(first ? [`**${first.replace(/\*\*|__/g, "")}**`] : []),
+      ...rest.flatMap((cell, j) =>
+        cell ? [`- ${head[j + 1] ? `${head[j + 1]}: ` : ""}${cell}`] : [],
+      ),
+    ],
+  }));
+};
+
 const isBalanced = (html) => {
   const open = [];
   for (const [, close, name] of html.matchAll(/<(\/?)(\w+)[^>]*>/g)) {
@@ -111,7 +143,7 @@ const parse = (markdown) => {
       while (i + 1 < lines.length && TABLE.test(lines[i + 1])) {
         body.push(lines[++i]);
       }
-      blocks.push({kind: "code", lang: "", lines: alignTable(body)});
+      blocks.push(...tableBlocks(body));
     } else if (line.trim() === "") {
       paragraph = undefined;
     } else if (paragraph) {

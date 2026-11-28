@@ -47,6 +47,17 @@ test("converts the Markdown Claude writes", () => {
   );
 });
 
+test("turns a table too wide for a phone into one card per row", () => {
+  assert.deepEqual(
+    parts(
+      "| Tool | License | Effort | Fits |\n| --- | --- | --- | --- |\n| [Animockup](https://x.dev) | MIT | Runs in the browser | Phone frame |\n| **editly** | MIT |  | Slideshow < text |",
+    ),
+    [
+      '<b><a href="https://x.dev">Animockup</a></b>\n- License: MIT\n- Effort: Runs in the browser\n- Fits: Phone frame\n\n<b>editly</b>\n- License: MIT\n- Fits: Slideshow &lt; text',
+    ],
+  );
+});
+
 test("puts code blocks and tables in pre, escaped", () => {
   assert.deepEqual(
     parts(
